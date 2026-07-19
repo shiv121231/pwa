@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob: mediastream: filesystem:;">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0d1117">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VLC-like Player">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <title>VLC-like Player</title>
+    <link rel="stylesheet" type="text/css" href="css/style.css">
+</head>
+<body>
+<div id="app-stage">
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+        <h1 class="app-title">Player</h1>
+        <div class="menu-grid">
+            <button class="menu-tile focusable" data-action="go-channels">
+                <span class="tile-label">Live TV</span>
+            </button>
+            <button class="menu-tile focusable" data-action="go-playlists">
+                <span class="tile-label">Playlists</span>
+            </button>
+            <button class="menu-tile focusable" data-action="go-url-play">
+                <span class="tile-label">Open Network Stream</span>
+            </button>
+            <button class="menu-tile focusable" data-action="go-browse-media">
+                <span class="tile-label">Open Local File</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- CHANNELS (LIVE TV / IPTV) VIEW -->
+    <section id="view-channels" class="view">
+        <div class="channels-topbar">
+            <button class="tab focusable active-tab" id="tab-all" data-action="channels-tab-all">All</button>
+            <button class="tab focusable" id="tab-fav" data-action="channels-tab-fav"><svg class="heart-svg" viewBox="0 0 32 29" xmlns="http://www.w3.org/2000/svg"><path d="M16 27 C16 27 2 17 2 8.5 C2 4.4 5.4 1 9.5 1 C12 1 14.3 2.3 16 4.3 C17.7 2.3 20 1 22.5 1 C26.6 1 30 4.4 30 8.5 C30 17 16 27 16 27Z" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+            <select id="playlist-jump-select" class="tab focusable" tabindex="0"></select>
+            <select id="type-filter-select" class="tab focusable" tabindex="0"></select>
+            <label class="toggle-label focusable" tabindex="0" id="alpha-toggle-label">
+                <span class="toggle-text">A-Z</span>
+                <span class="toggle-switch" id="alpha-toggle-switch"></span>
+            </label>
+            <button class="tab focusable" id="tab-epg" data-action="go-epg">EPG</button>
+            <div class="search-box-wrap">
+                <span class="search-icon">Search:</span>
+                <input type="text" id="search-input" class="search-input focusable" tabindex="0" placeholder="Tap to type" readonly />
+            </div>
+        </div>
+        <div id="channel-list" class="channel-list"></div>
+        <div class="active-playlist-badge" id="active-playlist-name"></div>
+    </section>
+
+    <!-- PLAYLISTS MANAGER VIEW -->
+    <section id="view-playlists" class="view">
+        <h2 class="view-title">Playlists</h2>
+        <div class="hint-bar" id="playlists-hint">Tap = toggle in Live TV &nbsp;•&nbsp; Back = return</div>
+        <ul id="playlist-list" class="playlist-list"></ul>
+
+        <div class="button-row" id="playlists-button-row">
+            <button class="btn focusable" data-action="add-playlist-url">Add from URL</button>
+            <button class="btn focusable" data-action="add-playlist-file">Add from File</button>
+            <button class="btn focusable" data-action="rename-playlist-mode">Rename</button>
+            <button class="btn focusable" data-action="delete-playlist-mode">Delete</button>
+            <button class="btn focusable" data-action="epg-playlist-mode">Set EPG Link</button>
+            <button class="btn focusable" data-action="go-home">Back</button>
+        </div>
+
+        <!-- Shown while picking a single playlist to rename or assign an EPG link to -->
+        <div class="button-row row-hidden" id="playlists-select-cancel-row">
+            <button class="btn focusable" data-action="cancel-playlist-mode">Cancel</button>
+        </div>
+
+        <!-- Shown while multi-selecting playlists to delete -->
+        <div class="button-row row-hidden" id="playlists-delete-confirm-row">
+            <button class="btn focusable" data-action="confirm-delete-playlists" id="btn-confirm-delete">Confirm Delete</button>
+            <button class="btn focusable" data-action="cancel-playlist-mode">Cancel</button>
+        </div>
+    </section>
+
+    <!-- GENERIC URL ENTRY VIEW (used for both "play a URL" and "add playlist by URL") -->
+    <section id="view-url" class="view">
+        <h2 class="view-title" id="url-view-title">Enter Stream URL</h2>
+        <input type="text" id="url-display" class="url-display focusable" tabindex="0" placeholder="Tap this box and type..." />
+        <div class="keyboard-hint">Tap the box above to bring up the keyboard.</div>
+        <div class="button-row">
+            <button class="btn focusable" id="btn-url-submit" data-action="url-submit">Continue</button>
+            <button class="btn focusable" data-action="go-home">Back</button>
+        </div>
+    </section>
+
+    <!-- ELECTRONIC PROGRAM GUIDE VIEW -->
+    <section id="view-epg" class="view">
+        <div class="epg-topbar">
+            <button class="btn small focusable" data-action="go-channels-noreset">Back</button>
+            <div class="epg-topbar-title" id="epg-topbar-title">EPG</div>
+            <button class="btn small focusable" id="epg-btn-prev" data-action="epg-time-prev">&#9664; Earlier</button>
+            <button class="btn small focusable" id="epg-btn-next" data-action="epg-time-next">Later &#9654;</button>
+        </div>
+        <div class="epg-wrap">
+            <div class="epg-sidebar" id="epg-sidebar"></div>
+            <div class="epg-scroll-area" id="epg-scroll-area">
+                <div class="epg-time-header" id="epg-time-header"></div>
+                <div class="epg-grid" id="epg-grid"></div>
+            </div>
+        </div>
+        <div id="epg-message" class="epg-message hidden"></div>
+    </section>
+
+    <!-- PLAYER VIEW -->
+    <section id="view-player" class="view">
+        <video id="av-player" playsinline webkit-playsinline></video>
+        <div id="channel-info" class="channel-info">
+            <div id="channel-info-name" class="channel-info-name"></div>
+            <div id="channel-info-meta" class="channel-info-meta"></div>
+        </div>
+        <div id="osd" class="osd hidden">
+            <div id="osd-title" class="osd-title"></div>
+            <div class="osd-progress-track">
+                <div id="osd-progress-fill" class="osd-progress-fill"></div>
+            </div>
+            <div id="osd-time" class="osd-time">00:00 / 00:00</div>
+            <div class="osd-hint">Tap the screen for controls &nbsp;•&nbsp; Back = exit</div>
+            <div id="osd-state" class="osd-state"></div>
+        </div>
+    </section>
+
+    <!-- Hidden native file picker, used for both "open a local video file"
+         and "add a playlist from a local .m3u/.m3u8 file". There is no
+         Android/browser equivalent of Tizen's USB/internal-storage folder
+         browser, so this opens the OS's own file picker instead -- see
+         App.enterBrowse() / App.onLocalFilePicked() in js/app.js. -->
+    <input type="file" id="local-file-input" style="display:none">
+
+</div><!-- #app-stage -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.15/hls.min.js"></script>
+<script src="js/scale.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/m3u-parser.js"></script>
+<script src="js/playlists.js"></script>
+<script src="js/epg.js"></script>
+<script src="js/favourites.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/remote.js"></script>
+<script src="js/app.js"></script>
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('service-worker.js').catch(function (err) {
+                console.log('[PWA] service worker registration failed: ' + err.message);
+            });
+        });
+    }
+</script>
+</body>
+</html>
